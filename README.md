@@ -4,7 +4,7 @@
 
 When a detector is wrong, does a more stable explanation help someone correct it? The project separates detection performance, explanation stability and human decisions. Start with the [experiment plan](experiments/README.md) and [handoff](AGENTS.md).
 
-**Status** — E1 provides a validation-only pilot with a synthetic demonstration and a local CSV adapter. No benchmark scores or participant outcomes are claimed. E2, E4 and E3 are planned, in that order.
+**Status** — E1 provides a validation-only pilot with a synthetic demonstration, a verified CICIDS2017 archive reader and a local CSV adapter. No benchmark scores or participant outcomes are claimed. E2, E4 and E3 are planned, in that order.
 
 ## Quick start
 

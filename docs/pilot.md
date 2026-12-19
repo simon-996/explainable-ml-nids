@@ -1,23 +1,47 @@
 # E1 pilot contract
 
-## Input preflight
+## Reproduce the CICIDS2017 pilot
 
-1. Obtain the labelled flow CSV archive through the [CICIDS2017 publisher](https://www.unb.ca/cic/datasets/ids-2017.html). Record access date, source URL, distribution name and archive SHA-256 locally. Retain the unchanged archive. Extract only the intended CSV files under `data/raw/cic2017/flows/`. Do not mix releases or add summary files to that tree.
-2. Inspect each file's header, encoding, dates and time convention against the published weekday schedule. The adapter expects Latin-1, comma separators, original traffic labels, a Timestamp and the eight numeric fields in [flows.py](../src/flows.py). Confirm every non-BENIGN value denotes a known attack. Report unexpected labels before running. Files without timestamps cannot support this protocol. Never infer timestamps from row order.
-3. Supply the observed Python datetime format explicitly. The following example assumes day/month/year and a 24-hour clock with seconds. Replace it if necessary. Use the interpreter in the README for your OS.
+Get GeneratedLabelledFlows.zip from the [CICIDS2017 publisher](https://www.unb.ca/cic/datasets/ids-2017.html). Keep it unchanged under data/raw/cic2017/. Record the access date and checksums privately. The program reads archive members in sorted order without extracting them. This avoids the trailing space in the archive's top directory on Windows.
+
+From the repository root use the interpreter configured in the README. On Windows PowerShell run
+
+```powershell
+.\.venv\Scripts\python.exe -m src.e1 --cic2017 data/raw/cic2017/GeneratedLabelledFlows.zip
+```
+
+On macOS or Linux run
 
 ```sh
-python -m src.e1 --input data/raw/cic2017/flows --time-format "%d/%m/%Y %H:%M:%S"
+.venv/bin/python -m src.e1 --cic2017 data/raw/cic2017/GeneratedLabelledFlows.zip
 ```
+
+The release adapter requires SHA-256 `7bdbef286f8893f31c6db12105fa097fa5c2dcc6733179037a08129d150ea27a`. A different archive needs its own inspection. It handles exactly these release characteristics.
+
+- Eight CSV members use Windows-1252 text. Empty delimiter-only records are counted and excluded. Identical complete records are identified by SHA-256 of the original row excluding line endings. Keep the first occurrence before selecting eight numeric predictors.
+- Monday uses seconds, the other days use minutes. Dates follow day/month/year. Hours 1–5 are interpreted as afternoon based on the published daytime schedule. Hours 8–12 are unchanged. Reject other hours or dates inconsistent with the weekday. This assumption is specific to these captures.
+- Membership row IDs refer to concatenated nonempty records before duplicate removal. No address, port, timestamp, flow ID or class label enters the feature matrix.
+
+### Other CSV fixtures
+
+For small custom fixtures use `python -m src.e1 --input path/to/fixtures --time-format "%d/%m/%Y %H:%M:%S"` with the observed format. This path requires consistent, unambiguous timestamps and Latin-1 input. Check the original label vocabulary first. Each file must have Timestamp, Label and the eight columns in [flows.py](../src/flows.py). This generic adapter deduplicates the projected columns only, which can merge distinct flows. Use --cic2017 for the official release.
 
 ## What the pilot measures
 
-Files are sorted by path. Row IDs are zero-based positions after concatenation, before filtering. Keep the same relative file layout. Deduplication is by timestamp, label and the eight selected numeric features after infinity handling. Distinct flows may collide under this projection. Audit these collisions with session fields before treating any output as evidence.
-
-Within each original label, assign timestamp blocks by their first zero-based rank divided by class size. Boundaries are 0.70 and 0.85. Ties stay together so counts can vary. Missing classes in any partition stop the run. This estimates within-class performance. It does not guarantee session isolation or generalization to later days. No identifiers, timestamps or labels enter the feature matrix. Replace nonfinite values with missing values and impute training medians. The target is benign versus all verified attack classes.
+Within each original label, sort distinct timestamps and choose the cumulative count closest to 70%, leaving at least two later blocks. Then choose the closest remaining boundary to 85%, leaving at least one test block. Earlier boundaries win ties. Reject classes with fewer than three timestamps. For rare attacks the realized fractions may differ substantially from 70/15/15. Report the counts. This estimates within-class performance. It does not guarantee session isolation or generalization to later days. Map infinities to missing values and impute training medians. The target is benign versus all verified attack classes.
 
 Both estimators use 100 trees, seed 17, one worker and threshold 0.5. The manifest records validation F1, attack recall, false positives divided by all benign cases, confusion counts and median microseconds per record over five warmed batch predictions. Batch timing excludes input processing and differs from individual request latency. The CLI never scores the reserved test split.
 
 ## Before a formal run
 
 Review `results/pilot/<UTC>/membership.csv` and `manifest.json` locally. Verify checksums, class counts and time boundaries. Audit label errors, same-session overlap and duplicate handling. Define the group-isolated sensitivity split, fixed hyperparameters and final evaluation protocol before unlocking test scoring. Archive run metadata and hardware details. A synthetic run only checks plumbing. The UNSW-NB15 verification needs a separate loader respecting its published split.
+
+## Check the saved split
+
+Use the project interpreter with the actual run directory printed by E1 in place of RUN_DIR.
+
+```sh
+python -m src.audit data/raw/cic2017/GeneratedLabelledFlows.zip RUN_DIR
+```
+
+The audit checks the archive and membership hashes, row counts and within-label time order. It reports how many validation records have a Flow ID seen in training. Flow IDs can recur across sessions. Treat reuse as a reason to compare session-isolated partitions, not a measured leakage rate. The command prints aggregate counts only.

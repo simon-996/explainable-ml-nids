@@ -91,3 +91,14 @@ class ReleaseTests(unittest.TestCase):
             path.write_bytes(b"wrong version")
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 load_archive(path)
+
+
+class AuditTests(unittest.TestCase):
+    def test_time_order_and_flow_reuse(self):
+        from src.audit import summarize
+        m = pd.DataFrame(dict(label=["A"]*4, partition=["train","validation","validation","test"],
+                              key=["x","x","y","z"], t=[1,2,2,3]))
+        self.assertEqual(summarize(m)["reused_validation_rows"], 1)
+        m.loc[0,"t"] = 2
+        with self.assertRaises(ValueError):
+            summarize(m)
