@@ -4,7 +4,11 @@
 
 When a detector is wrong, does a more stable explanation help someone correct it? The project separates detection performance, explanation stability and human decisions. Start with the [experiment plan](experiments/README.md) and [handoff](handoff.md).
 
-**Status** — E1 provides a validation-only pilot with a synthetic demonstration, a verified CICIDS2017 archive reader, a local CSV adapter, a [session sensitivity analysis](docs/pilot.md#session-sensitivity) and a separate [UNSW-NB15 replication](docs/unsw.md). No benchmark scores or participant outcomes are claimed. The [E1 settings and E2 checks](docs/explanations.md) cover a fixed validation panel, exact SHAP and LIME. The [repeated explanations and offline display comparison](docs/stability.md) are reproducible from that panel. Interface evaluation and the participant study remain open.
+**Status** — E1 provides a validation-only pilot with a synthetic demonstration, a verified CICIDS2017 archive reader, a local CSV adapter, a [session sensitivity analysis](docs/pilot.md#session-sensitivity) and a separate [UNSW-NB15 replication](docs/unsw.md). No benchmark scores or participant outcomes are claimed. The [E1 settings and E2 checks](docs/explanations.md) cover a fixed validation panel, exact SHAP and LIME. The [repeated explanations and offline display comparison](docs/stability.md) are reproducible from that panel. The [offline preview](dashboard/README.md) offers three conditions on six synthetic cases. Participant evaluation remains open.
+
+## Try the preview
+
+Open `dashboard/index.html` in a local checkout. Switch between prediction only, top five features and grouped contributions. Expand a group to inspect its signed components. No answers are saved.
 
 ## Quick start
 
