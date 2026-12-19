@@ -38,7 +38,7 @@ def audit(path, run_dir):
         for name in sorted(n for n in archive.namelist() if n.endswith(".csv")):
             day = name.split("/")[-1].split("-")[0]
             with archive.open(name) as source:
-                data = pd.read_csv(source, usecols=[0, 6], encoding="cp1252").dropna(how="all")
+                data = pd.read_csv(source, usecols=[0, 6], encoding="cp1252", dtype="string").dropna(how="all")
             data.columns = ["key", "t"]
             data["t"] = capture_time(data.t, day)
             frames.append(data)
