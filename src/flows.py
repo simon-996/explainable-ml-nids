@@ -32,28 +32,34 @@ def prepare(raw, fmt):
         raise ValueError("Missing labelled flow columns, including Timestamp")
     rows = raw[COLUMNS].copy()
     rows["Label"] = rows.Label.astype("string").str.strip()
-    rows["Timestamp"] = pd.to_datetime(rows.Timestamp.astype("string").str.strip(),
-                                       format=fmt, errors="raise")
+    if not pd.api.types.is_datetime64_any_dtype(rows.Timestamp):
+        rows["Timestamp"] = pd.to_datetime(rows.Timestamp.astype("string").str.strip(),
+                                           format=fmt, errors="raise")
     if rows.Timestamp.isna().any() or rows.Label.isna().any() or rows.Label.eq("").any():
         raise ValueError("Missing timestamp or class")
     if rows.Label.str.upper().eq("BENIGN").nunique() != 2:
         raise ValueError("Require BENIGN and at least one attack class")
     for name in FEATURES:
         rows[name] = pd.to_numeric(rows[name], errors="raise").replace([np.inf, -np.inf], np.nan)
+    if "_record" in raw:
+        return rows.loc[~raw["_record"].duplicated()]
     return rows.drop_duplicates()
 
 
 def partitions(rows):
     """Allocate whole timestamp blocks within each original traffic label."""
-    by_label = rows.groupby("Label")
-    rank = by_label.Timestamp.rank(method="min") - 1
-    fraction = rank / by_label.Timestamp.transform("size")
-    masks = (fraction < .70, (fraction >= .70) & (fraction < .85), fraction >= .85)
-    for mask in masks:
-        missing = set(rows.Label) - set(rows.loc[mask, "Label"])
-        if missing:
-            raise ValueError(f"Insufficient distinct times for 70/15/15: {sorted(missing)}")
-    return masks
+    assigned = pd.Series(-1, index=rows.index, dtype="int8")
+    for label, group in rows.groupby("Label"):
+        counts = group.Timestamp.value_counts().sort_index()
+        if len(counts) < 3:
+            raise ValueError(f"Insufficient distinct times for 70/15/15: {label}")
+        cumulative = counts.cumsum().to_numpy() / len(group)
+        # Leave a block for each later partition. Earlier cut wins a tie.
+        first = int(np.argmin(abs(cumulative[:-2] - .70)))
+        second = first + 1 + int(np.argmin(abs(cumulative[first+1:-1] - .85)))
+        assigned.loc[group.index] = (group.Timestamp.gt(counts.index[first]).astype("int8")
+                                     + group.Timestamp.gt(counts.index[second]).astype("int8"))
+    return tuple(assigned.eq(i) for i in range(3))
 
 
 def matrices(rows, train, val):

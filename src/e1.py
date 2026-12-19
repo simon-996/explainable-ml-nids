@@ -15,6 +15,7 @@ from lightgbm import LGBMClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix, f1_score, recall_score
 
+from .cic2017 import load_archive
 from .flows import FEATURES, demo, matrices, partitions, prepare, read_csv
 
 ISO = "%Y-%m-%d %H:%M:%S"
@@ -40,8 +41,15 @@ def run(paths, out, fmt=ISO):
     if out.exists():
         raise FileExistsError(out)
     paths = sorted(paths)
-    raw = pd.concat([read_csv(p) for p in paths], ignore_index=True) if paths else demo()
+    audit = []
+    if len(paths) == 1 and paths[0].suffix.lower() == ".zip":
+        raw, audit = load_archive(paths[0])
+        fmt = "CICIDS2017 daytime clock, July 3-7"
+    else:
+        raw = pd.concat([read_csv(p) for p in paths], ignore_index=True) if paths else demo()
     rows = prepare(raw, fmt)
+    total = len(raw)
+    del raw
     train, val, test = partitions(rows)
     x, z = matrices(rows, train, val)
     target = rows.Label.str.upper().ne("BENIGN").astype(int)
@@ -55,12 +63,13 @@ def run(paths, out, fmt=ISO):
     models = {"RandomForest": RandomForestClassifier(**params),
               "LightGBM": LGBMClassifier(**params, verbosity=-1, deterministic=True,
                                          force_col_wise=True)}
-    report = dict(source="local-csv" if paths else "synthetic", **revision(),
+    report = dict(source="CICIDS2017" if audit else ("local-csv" if paths else "synthetic"),
+                  archive_members=audit, **revision(),
                   inputs=[dict(file=p.name, sha256=digest(p)) for p in paths],
                   created_utc=datetime.now(timezone.utc).isoformat(), system=platform.system(),
                   python=platform.python_version(), features=FEATURES, timestamp_format=fmt,
                   packages={p: version(p) for p in ["lightgbm", "numpy", "pandas", "scikit-learn", "scipy"]},
-                  raw_rows=len(raw), removed_duplicates=len(raw)-len(rows),
+                  nonempty_rows=total, removed_duplicates=total-len(rows),
                   split_sha256=digest(split), counts=pd.crosstab(membership.label, membership.partition).to_dict(),
                   parameters=params, threshold=0.5, validation={})
     for name, model in models.items():
@@ -87,10 +96,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--demo", action="store_true")
+    source.add_argument("--cic2017", type=Path, help="Verified GeneratedLabelledFlows.zip")
     source.add_argument("--input", type=Path, help="Directory of labelled CSV files")
     parser.add_argument("--time-format", help="Explicit strptime format for local data")
     args = parser.parse_args()
     paths = []
+    if args.cic2017:
+        if args.cic2017.suffix.lower() != ".zip":
+            parser.error("Expected a .zip archive")
+        paths = [args.cic2017]
     if args.input:
         paths = sorted(p for p in args.input.rglob("*") if p.is_file() and p.suffix.lower() == ".csv")
         if not paths or not args.time_format:

@@ -64,3 +64,30 @@ class PilotTests(unittest.TestCase):
             self.assertTrue((root / "b" / "manifest.json").exists())
             with self.assertRaises(FileExistsError):
                 run([], root / "a")
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_release_clocks(self):
+        from src.cic2017 import capture_time
+        raw = pd.Series(["03/07/2017 08:55:58", "03/07/2017 01:04:01", "03/07/2017 12:04:01"])
+        self.assertEqual(list(capture_time(raw, "Monday").dt.hour), [8, 13, 12])
+        self.assertEqual(capture_time(pd.Series(["7/7/2017 3:30"]), "Friday")[0].hour, 15)
+        for value in ("7/7/2017 6:30", "6/7/2017 8:30"):
+            with self.assertRaises(ValueError):
+                capture_time(pd.Series([value]), "Friday")
+
+    def test_whole_blocks_with_three_rare_times(self):
+        raw = demo()
+        raw.loc[200:, "Timestamp"] = np.repeat(
+            ["2017-07-05 10:40:00", "2017-07-05 10:41:00", "2017-07-05 10:42:00"], [38, 38, 24])
+        rows = prepare(raw, "%Y-%m-%d %H:%M:%S")
+        self.assertEqual([int((m & rows.Label.eq("example-B")).sum())
+                          for m in partitions(rows)], [38, 38, 24])
+
+    def test_wrong_archive_rejected(self):
+        from src.cic2017 import load_archive
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "wrong.zip"
+            path.write_bytes(b"wrong version")
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                load_archive(path)
