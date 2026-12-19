@@ -2,7 +2,7 @@
 
 ## E1 version 1
 
-[The analysis configuration](../configs/e1-v1.json) records the feature order, model parameters, input and membership fingerprints, split rules, thresholds and reporting units. This is a prospective lock for held-out evaluation after validation exploration. No test scoring is enabled. For a change in scope, retain this version and document the change separately.
+[The analysis configuration](../configs/e1-v1.json) records the feature order, model parameters, input and membership fingerprints, split rules, thresholds and reporting units. This is a prospective lock for held-out evaluation after validation exploration. Validation commands never score the test partition. See the separate [held-out protocol](heldout.md). For a change in scope, retain this version and document the change separately.
 
 Run the [CICIDS2017 pilot](pilot.md) and [UNSW-NB15 replication](unsw.md) separately. Compare both estimators on identical rows at attack score ≥ 0.5. Report false alarms among normal flows and misses within each attack family, including denominators. Mark rates undefined at zero. Treat subgroups below 30 observations as descriptive. The 1% and 2% false-positive ceilings are exploratory validation comparisons only.
 
