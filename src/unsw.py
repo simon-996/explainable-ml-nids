@@ -25,7 +25,7 @@ FEATURES = ["dur", "spkts", "dpkts", "sbytes", "dbytes", "rate", "smean", "dmean
 SPLIT = dict(n_splits=1, test_size=0.2, random_state=17)
 
 
-def split(frame):
+def predictors(frame):
     if frame.id.isna().any() or not frame.id.is_unique:
         raise ValueError("Missing or duplicate record ID")
     if (set(frame.label) != {0, 1} or frame.attack_cat.isna().any()
@@ -34,11 +34,22 @@ def split(frame):
     x = frame[FEATURES].apply(pd.to_numeric, errors="raise")
     if not np.isfinite(x.to_numpy()).all():
         raise ValueError("Expected finite predictors in this release")
+    return x
+
+
+def split(frame):
+    x = predictors(frame)
     groups = x.groupby(FEATURES, sort=True).ngroup().to_numpy()
     fit, val = next(GroupShuffleSplit(**SPLIT).split(x, groups=groups))
     if any(frame.label.iloc[idx].nunique() != 2 for idx in (fit, val)):
         raise ValueError("Both partitions require positives and negatives")
     return x, groups, fit, val
+
+
+def assignments(frame, groups, val):
+    membership = pd.DataFrame({"id": frame.id, "group": groups, "partition": "fit"})
+    membership.loc[val, "partition"] = "validation"
+    return membership
 
 
 def evaluate(model, x, y, fit, val):
@@ -66,8 +77,7 @@ def run(root, out):
     if len(frame) != TRAIN_ROWS:
         raise ValueError("Unexpected training row count")
     x, groups, fit, val = split(frame)
-    membership = pd.DataFrame({"id": frame.id, "group": groups, "partition": "fit"})
-    membership.loc[val, "partition"] = "validation"
+    membership = assignments(frame, groups, val)
     out.mkdir(parents=True, exist_ok=False)
     path = out / "membership.csv"
     membership.to_csv(path, index=False, lineterminator="\n")
