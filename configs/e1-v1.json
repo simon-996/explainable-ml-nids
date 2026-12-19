@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "score_test": false,
+  "threshold": 0.5,
+  "positive": "attack",
+  "models": {
+    "RandomForest": {
+      "bootstrap": true,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "oob_score": false,
+      "random_state": 17,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "LightGBM": {
+      "boosting_type": "gbdt",
+      "class_weight": null,
+      "colsample_bytree": 1.0,
+      "importance_type": "split",
+      "learning_rate": 0.1,
+      "max_depth": -1,
+      "min_child_samples": 20,
+      "min_child_weight": 0.001,
+      "min_split_gain": 0.0,
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "num_leaves": 31,
+      "objective": null,
+      "random_state": 17,
+      "reg_alpha": 0.0,
+      "reg_lambda": 0.0,
+      "subsample": 1.0,
+      "subsample_for_bin": 200000,
+      "subsample_freq": 0,
+      "verbosity": -1,
+      "deterministic": true,
+      "force_col_wise": true
+    }
+  },
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.3",
+    "lightgbm": "4.6.0"
+  },
+  "cic": {
+    "sha256": "7bdbef286f8893f31c6db12105fa097fa5c2dcc6733179037a08129d150ea27a",
+    "features": [
+      "Flow Duration",
+      "Total Fwd Packets",
+      "Total Backward Packets",
+      "Total Length of Fwd Packets",
+      "Total Length of Bwd Packets",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Fwd Packet Length Mean"
+    ],
+    "split": "within-label, whole time blocks at cumulative 0.70 and 0.85, earlier tie",
+    "split_sha256": "bade03e4874d0fd87834c570c4254ab3da702e579e0b92978e2cb431423f2b63",
+    "gap_seconds": 60,
+    "isolated_sha256": "a0c482593450f1664c9539104e400fe81f7c5c5a529b84539b9ba1271238f86b",
+    "cleaning": "deduplicate complete rows, retain finite durations, replace nonfinite features by fit medians",
+    "sensitivity": [
+      "bidirectional start gaps, latest partition retained",
+      "negative duration to missing before median imputation"
+    ]
+  },
+  "unsw": {
+    "sha256": {
+      "UNSW_NB15_training-set.csv": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+      "UNSW_NB15_testing-set.csv": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559"
+    },
+    "features": [
+      "dur",
+      "spkts",
+      "dpkts",
+      "sbytes",
+      "dbytes",
+      "rate",
+      "smean",
+      "dmean"
+    ],
+    "group_shuffle": {
+      "n_splits": 1,
+      "test_size": 0.2,
+      "random_state": 17
+    },
+    "group_by": "sorted identical feature vectors",
+    "cleaning": "finite values required, no resampling",
+    "split_sha256": "ebf3bc4e34cb14c3ef1b6c856509c505ecc87017c83152377af2b857deca25a6"
+  },
+  "reporting": {
+    "primary": [
+      "attack F1",
+      "recall",
+      "false-positive rate",
+      "median of five warmed batch costs per flow"
+    ],
+    "confusion": [
+      "TN",
+      "FP",
+      "FN",
+      "TP"
+    ],
+    "subgroups": "normal false positives and attack-family misses",
+    "small_denominator_below": 30,
+    "undefined": null,
+    "exploratory_validation_fpr_caps": [
+      0.01,
+      0.02
+    ]
+  },
+  "explanation_model": "LightGBM"
+}
