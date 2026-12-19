@@ -62,3 +62,17 @@ Keep the original chronological boundaries. For a group touching several partiti
 Both fits use training-only medians and the same feature list, seed, threshold and estimator parameters as E1. The baseline full report uses the original validation rows for replication. Compare **baseline.common** and **isolated.common** on the identical retained validation rows. Do not compare the original full validation score directly to the filtered score. Report changes in training size and class balance as potential confounders.
 
 Each report includes confusion counts in TN, FP, FN, TP order at 0.5. Exploratory recall at false-positive rate caps of 1% and 2% uses the highest attainable recall under each cap, breaking ties in favor of the higher finite threshold. A null entry means that no finite candidate met the cap. Thresholds selected and evaluated on these validation cases are descriptive only.
+
+## Duration and label checks
+
+Run from the project root with a new local output path.
+
+```sh
+python -m src.quality data/raw/cic2017/GeneratedLabelledFlows.zip results/quality/release-audit.json
+```
+
+The report checks nonempty records and whole-row duplicates, the captured timestamp resolution, negative and zero durations, and the packet-rate identity for positive durations. Duration is interpreted in microseconds. A negative value contributes zero span only when computing an estimated end. No raw values, training features or labels are overwritten.
+
+A conflict at the record level requires identical bytes before the final label field. The eight numeric predictors can also map to multiple labels after nonfinite values are treated as missing. Report this ambiguity separately. Neither collisions within the projection nor mixed-label session groups justify relabeling. Packet order, intent and capture-level duplication cannot be established from these summary rows alone.
+
+The main within-class analysis retains the original chronological partitions. Use the 60-second start-gap rule as the primary grouping sensitivity check, chosen for timestamp resolution and class coverage, independently of scores. The duration-aware variant compares the next start with the maximum estimated prior end for the same bidirectional key. This accounts for nested and overlapping intervals. Both variants are proxies. Minute rounding can move a record across a boundary. Repeat at 300 and 900 seconds to disclose dependence on chaining. Treat absent classes as unevaluable and report small denominators explicitly. The audit checks that no kept group crosses partitions and all original test memberships are preserved. It never fits or scores a model.

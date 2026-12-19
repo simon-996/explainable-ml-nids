@@ -8,7 +8,7 @@ The E1 pilot supports class-wise chronological splits, a Flow ID audit and a ses
 
 1. Install dependencies and run the README tests and demo. Keep the source ZIP outside version control.
 2. Run the [session audit](docs/pilot.md#session-sensitivity) before fitting. Inspect the three gap settings, then compare the per-label counts for the original and filtered splits. Check that the test rows are identical and retained groups are disjoint.
-3. Assess how the session rule changes class coverage. Compare alternatives that preserve meaningful support for rare labels before choosing a primary protocol. Record any remaining limitations. Keep the independent test set reserved.
+3. Run the [duration and label checks](docs/pilot.md#duration-and-label-checks). Keep class-wise chronological performance distinct from session sensitivity. The next comparison is UNSW-NB15 using its own published training and test partitions, with validation derived only from training. Keep all test scoring disabled pending protocol review.
 4. For the next handoff, record the commit, clean/dirty status, commands, checks and limitations. Keep local run identifiers, aggregate results and manuscript decisions with the research notes. Avoid copying private records into GitHub issues or logs.
 
 [Experiment sequence](experiments/README.md) · [Contributor instructions](AGENTS.md)
