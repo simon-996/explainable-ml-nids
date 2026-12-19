@@ -1,32 +1,46 @@
-# Explainable ML for Network Intrusion Detection
+# Explainable ML for network intrusion detection
 
-Can more stable explanations help people distinguish genuine attacks from false alarms? This project studies how detection performance, explanation stability and human decisions interact on network flow data.
+[![E1 pilot](https://github.com/simon-996/explainable-ml-nids/actions/workflows/pilot.yml/badge.svg)](https://github.com/simon-996/explainable-ml-nids/actions/workflows/pilot.yml)
 
-The repository currently contains the research layout and [experiment plan](experiments/README.md). Training, evaluation and the study interface are planned. No results have been collected here.
+When a detector is wrong, does a more stable explanation help someone correct it? The project separates detection performance, explanation stability and human decisions. Start with the [experiment plan](experiments/README.md) and [handoff](AGENTS.md).
 
-## Research workflow
+**Status** — E1 provides a validation-only pilot with a synthetic demonstration and a local CSV adapter. No benchmark scores or participant outcomes are claimed. E2, E4 and E3 are planned, in that order.
 
-1. Benchmark the detectors using fixed data splits.
-2. Measure how explanations change when a model is retrained or the explanation procedure is repeated.
-3. Compare feature selection and grouping methods offline. Choose the display settings on validation data.
-4. Evaluate the selected displays in a controlled study and report the trade-offs for the conditions people actually saw.
+## Quick start
 
-## Working directories
-
-| Directory | Contents |
-| --- | --- |
-| `configs/` | Shareable model, split and experiment settings |
-| `notebooks/` | Exploratory analyses with sensitive outputs cleared |
-| `src/` | Preprocessing, model training, explainers, stability and evaluation code |
-| `experiments/` | Protocols and reproducible experiment definitions |
-| `dashboard/` | The planned study interface |
-| `tests/` | Checks for data separation, metrics and reproducibility |
-| `docs/` | Technical notes and [data handling](docs/data-handling.md) |
-
-The local directories `data/`, `models/` and `results/` are ignored by Git. To create them in another checkout, run the following command from the repository root.
+Use Git and 64-bit Python 3.13. Clone once, then run commands from the repository root. A fresh virtual environment belongs on each computer.
 
 ```sh
-mkdir -p data/raw data/processed data/splits models results/figures results/tables results/logs
+git clone https://github.com/simon-996/explainable-ml-nids.git
+cd explainable-ml-nids
 ```
 
-Keep manuscript drafts, university records and participant information outside the repository. Review notebook outputs and staged files before sharing code.
+### Windows PowerShell
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m src.e1 --demo
+```
+
+### macOS or Linux
+
+On macOS install OpenMP with `brew install libomp`. On Linux ensure the GNU OpenMP runtime is installed.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m src.e1 --demo
+```
+
+Expect three artificial labels, each with 70 training, 15 validation and 15 reserved records. Each run creates a new local directory under `results/demo/`. Check `source`, `commit`, `dirty` and `split_sha256` in its manifest. Timings depend on hardware.
+
+## Local data
+
+Read the [pilot contract](docs/pilot.md) before running on real flows. Follow [data handling](docs/data-handling.md). Keep raw traffic, individual records, models, manuscript drafts and university files outside Git. No data are distributed here.
+
+## License
+
+[MIT](LICENSE) covers the repository code and documentation. Obtain datasets from their publishers under their own terms.
