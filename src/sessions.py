@@ -5,8 +5,8 @@ import pandas as pd
 KEYS = ["Source IP", "Source Port", "Destination IP", "Destination Port", "Protocol"]
 
 
-def session_ids(rows, gap_seconds):
-    """Group adjacent starts, independent of label or partition. Only use IDs locally."""
+def session_ids(rows, gap_seconds, *, use_duration=False):
+    """Group by starts or the latest prior estimated end, independently of labels."""
     if (gap_seconds <= 0 or not rows.index.is_unique
             or rows[KEYS + ["Timestamp"]].isna().any().any()):
         raise ValueError("Expected complete flow keys, unique row indices and positive gap")
@@ -21,9 +21,17 @@ def session_ids(rows, gap_seconds):
                             "proto": rows.Protocol, "t": rows.Timestamp}, index=rows.index)
     key = ["a", "b", "proto"]
     ordered.sort_values(key + ["t"], inplace=True)
-    starts = ordered.t.diff().gt(pd.Timedelta(seconds=gap_seconds))
-    for col in key:
-        starts |= ordered[col].ne(ordered[col].shift())
+    new_key = ordered[key].ne(ordered[key].shift()).any(axis=1)
+    if use_duration:
+        duration = rows["Flow Duration"].reindex(ordered.index)
+        if not np.isfinite(duration).all():
+            raise ValueError("Expected finite microsecond durations")
+        end = ordered.t + pd.to_timedelta(duration.clip(lower=0), unit="us")
+        # A short nested flow cannot make an earlier long flow finish sooner.
+        previous = end.groupby(new_key.cumsum(), sort=False).cummax().shift()
+    else:
+        previous = ordered.t.shift()
+    starts = new_key | (ordered.t - previous).gt(pd.Timedelta(seconds=gap_seconds))
     return starts.cumsum().reindex(rows.index)
 
 

@@ -22,7 +22,7 @@ def capture_time(raw, day):
     return times + pd.to_timedelta(np.where(hours <= 5, 12, 0), unit="h")
 
 
-def load_archive(path, extra_columns=()):
+def load_archive(path, extra_columns=(), *, audit_labels=False):
     with path.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != SHA256:
             raise ValueError("SHA-256 differs from the supported GeneratedLabelledFlows release")
@@ -41,6 +41,13 @@ def load_archive(path, extra_columns=()):
             frame = pd.read_csv(data, encoding="cp1252", skip_blank_lines=False,
                                 usecols=lambda col: col.strip() in selected, low_memory=False)
             frame.columns = frame.columns.str.strip()
+            if audit_labels:
+                # Label is the final column in this pinned, single-line release.
+                data.seek(0)
+                if next(data).rstrip().rsplit(b",", 1)[-1].strip() != b"Label":
+                    raise ValueError("Expected final Label column")
+                frame["_without_label"] = [hashlib.sha256(line.rsplit(b",", 1)[0]).digest()
+                                           for line in data]
             frame["_record"] = fingerprints
             blank = frame["_record"].isna()
             audit.append(dict(file=filename, rows=len(frame), empty=int(blank.sum())))
