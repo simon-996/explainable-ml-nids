@@ -18,3 +18,18 @@ These rules apply to the existing balanced validation panel and precede the offl
 4. Use all ten refits for the final ranking. For each case report visible entries, underlying feature count, absolute attribution retained and absolute probability reconstruction error. Use the original absolute member contributions before cancellation for retention. Report net displayed magnitude separately to expose cancellation. A zero absolute total gives undefined retention.
 5. Exclude a candidate identical to standard on every case, any candidate with undefined aggregate eligibility metrics, and candidates with lower median retention or higher median error than standard. Allow 1e-12 numerical tolerance for fidelity comparisons. Prefer the highest median expanded overlap, then fewer median entries, smaller penalty and finally individual features. If no distinct candidate qualifies, report this explicitly. Report results by original outcome as well as overall.
 6. Five groups can include all eight inputs. Perfect set overlap and reconstruction can therefore be automatic. Report this limitation, the entry order and member counts alongside any provisional selection. Human usefulness requires separate evaluation.
+
+## Reproduce locally
+
+Use the explanation environment from [the fixed-model check](explanations.md). Replace ANCHOR with the directory containing the completed explanations.json and its three index files. Replace REPEATS with the new directory printed by the first command, then SUMMARY with the report.json printed by the second. Use fresh output names.
+
+```sh
+python -m src.repeats data/raw/cic2017/GeneratedLabelledFlows.zip ANCHOR
+python -m src.stability.summary REPEATS
+python -m src.stability.displays REPEATS
+python -m src.stability.figure SUMMARY results/figures/stability.png
+```
+
+The first step checks the three frozen input hashes and the original training and validation memberships. Wait for manifest.json before analyzing the 19 files. Each analysis checks the complete schedule and content digests. Check the recorded Git status and source manifest digest in each report. A summary interval is stored as [mean, lower percentile, upper percentile]. The figure accepts PNG and SVG output and checks the plotting range. The display report contains a provisional choice. Check coverage, cancellation and visibility of opposing evidence before implementing any interface.
+
+Keep the output folders local. The review pool is checked for exclusion only. Never train or select displays on reserved test cases.
