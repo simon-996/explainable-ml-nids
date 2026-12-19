@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Flow review · Offline preview</title>
+<link rel="stylesheet" href="review.css">
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <div class="brand">
+      <svg viewBox="0 0 38 38" width="35" height="35" aria-hidden="true">
+        <rect width="38" height="38" rx="10" fill="#0a584f"/>
+        <path d="M8 25h6c8 0 3-13 12-13h4M8 13h5c8 0 4 12 12 12h5" fill="none" stroke="#90d6bc" stroke-width="2.4"/>
+        <g fill="white"><circle cx="9" cy="13" r="2.5"/><circle cx="9" cy="25" r="2.5"/><circle cx="29" cy="12" r="2.5"/><circle cx="29" cy="25" r="2.5"/></g>
+      </svg>
+      Flow review
+    </div>
+    <span class="environment" id="environment"></span>
+    <button class="help" id="openHelp"><span aria-hidden="true">?</span> Guide</button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript to view this offline preview.</noscript>
+  <div class="tools">
+    <div class="case">
+      <h1 id="caseTitle" aria-live="polite">Case</h1><span id="count"></span>
+      <button id="prev" aria-label="Previous case"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button id="next" aria-label="Next case"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="modes" role="group" aria-label="Review condition">
+      <button data-mode="A"><b>A</b> Prediction</button>
+      <button data-mode="B"><b>B</b> Top five</button>
+      <button data-mode="C" aria-pressed="true"><b>C</b> Grouped</button>
+    </div>
+  </div>
+  <section class="prediction" aria-label="Detector output">
+    <div><small>Model prediction</small><strong id="verdict"></strong></div>
+    <div><small>Attack score</small><strong id="score"></strong></div>
+    <div class="meter">
+      <div class="track"><div id="fill"></div><i></i></div>
+      <div class="scale"><span>0%</span><span>50% threshold</span><span>100%</span></div>
+    </div>
+    <div class="model"><small>Detector</small><strong>LightGBM</strong></div>
+  </section>
+  <div class="sheet">
+    <section class="measurements">
+      <div class="section-heading"><h2>Flow measurements</h2></div>
+      <p>Observed values for this network flow</p>
+      <dl id="fields"></dl>
+    </section>
+    <section id="evidence" aria-label="Explanation"></section>
+  </div>
+  <section class="practice" aria-labelledby="question">
+    <div><h2 id="question">How would you classify this flow?</h2>
+      <p id="message" role="status">Practice only. Your choice is cleared when you switch views or cases.</p>
+    </div>
+    <div class="choices" role="group" aria-label="Practice decision">
+      <button data-answer="Normal">Normal</button>
+      <button data-answer="Attack">Attack</button>
+    </div>
+  </section>
+  <footer><span>Offline preview · No responses saved</span><span>Review protocol v1</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="section-heading"><h2 id="guideTitle">Reading the evidence</h2><button id="closeHelp" aria-label="Close guide">×</button></div>
+  <p id="source"></p>
+  <h3>Compare three views</h3>
+  <p>Each case keeps the same eight measurements, prediction and score. Scores at or above 50% predict attack. A score describes the model’s output and does not establish what happened.</p>
+  <p><b>A · Prediction</b> shows only the measurements and detector output.</p>
+  <p><b>B · Top five</b> ranks individual features by absolute contribution. Three omitted features may also affect the score.</p>
+  <p><b>C · Grouped</b> ranks groups by the absolute mean of their signed contributions over ten fits. The values shown come from the same fixed model as A and B. Open a row to inspect its members.</p>
+  <h3>Percentage points</h3>
+  <p>A positive contribution raises the attack score from the reference average. A negative one lowers it. Opposing contributions can cancel. Displayed values are rounded.</p>
+  <p>The controls are for practice. No reference answers are displayed and no decisions leave this page.</p>
+</dialog>
+<script src="demo.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

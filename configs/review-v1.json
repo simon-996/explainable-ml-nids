@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "detector": "LightGBM",
+  "model_seed": 17,
+  "threshold": 0.5,
+  "e1_sha256": "62121b62b665fec4b247356812a6252930d6c12f9b0b23622d1d36855e9b7f0a",
+  "trees_sha256": "675bb80686d450c67311930a4054ad18b94d8e98946c4714d38fffb977c4f97e",
+  "condition_a": "prediction",
+  "condition_b": "standard",
+  "condition_c": "groups-0",
+  "ranking_seeds": [17,18,19,20,21,22,23,24,25,26],
+  "groups": [[0],[1,2],[3,4],[5,6],[7]],
+  "collect_responses": false
+}
