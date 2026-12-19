@@ -8,7 +8,8 @@ The E1 pilot supports class-wise chronological splits, a Flow ID audit and a ses
 
 1. Install dependencies and run the README tests and demo. Keep the source ZIP outside version control.
 2. Run the [session audit](docs/pilot.md#session-sensitivity) before fitting. Inspect the three gap settings, then compare the per-label counts for the original and filtered splits. Check that the test rows are identical and retained groups are disjoint.
-3. Run the [duration and label checks](docs/pilot.md#duration-and-label-checks). Keep class-wise chronological performance distinct from session sensitivity. The next comparison is UNSW-NB15 using its own published training and test partitions, with validation derived only from training. Keep all test scoring disabled pending protocol review.
-4. For the next handoff, record the commit, clean/dirty status, commands, checks and limitations. Keep local run identifiers, aggregate results and manuscript decisions with the research notes. Avoid copying private records into GitHub issues or logs.
+3. Run the [duration and label checks](docs/pilot.md#duration-and-label-checks). Keep class-wise chronological performance distinct from session sensitivity. Run the [UNSW-NB15 replication](docs/unsw.md) separately. The validation command checks both file fingerprints and reads features only from the training file. Implementation checkpoint 4703ec8 passed 21 local tests. A clean repeat reproduced the split and both confusion matrices.
+4. Next, document and lock the analysis protocol, including timestamp and duration sensitivity, features, seeds, decision thresholds and error summaries. Keep test scoring disabled until review.
+5. For the next handoff, record the commit, clean/dirty status, commands, checks and limitations. Keep local run identifiers, aggregate results and manuscript decisions with the research notes. Avoid copying private records into GitHub issues or logs.
 
 [Experiment sequence](experiments/README.md) · [Contributor instructions](AGENTS.md)
