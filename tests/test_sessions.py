@@ -42,3 +42,29 @@ class SessionTests(unittest.TestCase):
                 session_ids(flows().assign(**{col: None}), 300)
         with self.assertRaises(ValueError):
             session_ids(flows(), 0)
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_same_validation_and_budget(self):
+        from src.compare_sessions import fit, metrics
+        from src.flows import demo, partitions, prepare
+        rows = prepare(demo(), "%Y-%m-%d %H:%M:%S")
+        train, val, test = partitions(rows)
+        shared = val & (rows.index % 2 == 0)
+        for model in fit(rows, train, val, shared).values():
+            self.assertEqual(sum(model["full"]["confusion"]), val.sum())
+            self.assertEqual(sum(model["common"]["confusion"]), shared.sum())
+        self.assertIsNone(metrics([0, 1], [.8, .5])["exploratory_budgets"]["0.01"])
+        with self.assertRaises(ValueError):
+            fit(rows, train, val, test)
+
+    def test_gap_audit_is_label_blind_and_counts_exclusions(self):
+        from src.compare_sessions import gap_audit
+        data = flows()
+        part = np.array([0, 1, 2, 0, 1, 2])
+        masks = tuple(pd.Series(part == i, index=data.index) for i in range(3))
+        audit = gap_audit(data, masks, [60, 300])
+        self.assertEqual(audit["60"]["excluded_train"], 0)
+        self.assertEqual(audit["300"]["excluded_train"], 1)
+        self.assertEqual(audit["300"]["excluded_validation"], 1)
+        self.assertEqual(audit["300"]["validation_with_train_group"], 1)

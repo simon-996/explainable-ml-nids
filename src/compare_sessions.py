@@ -17,6 +17,7 @@ from .sessions import KEYS, isolate, session_ids
 
 
 def metrics(truth, scores):
+    scores = np.asarray(scores)
     tn, fp, fn, tp = map(int, confusion_matrix(truth, scores >= .5, labels=[0, 1]).ravel())
     fpr, tpr, thresholds = roc_curve(truth, scores, drop_intermediate=False)
     at_budget = {}
@@ -48,11 +49,29 @@ def fit(rows, train, val, shared):
     return results
 
 
-def run(archive, out, gap):
+def gap_audit(keys, masks, seconds):
+    """Count group reuse at several resolutions, without training or scoring."""
+    summaries = {}
+    for gap in seconds:
+        ids = session_ids(keys, gap)
+        train, val, _ = isolate(ids, masks)
+        summaries[str(gap)] = dict(
+            groups=int(ids.nunique()),
+            validation_with_train_group=int(ids[masks[1]].isin(ids[masks[0]]).sum()),
+            excluded_train=int(masks[0].sum()-train.sum()),
+            excluded_validation=int(masks[1].sum()-val.sum()))
+    return summaries
+
+
+def run(archive, out, gap, audit_only=False):
     started = perf_counter()
     provenance = revision()
     raw, _ = load_archive(archive, extra_columns=KEYS)
     rows = prepare(raw, None)
+    if audit_only:
+        summary = gap_audit(raw.loc[rows.index], partitions(rows), (60, 300, 900))
+        print(json.dumps(summary, indent=2))
+        return
     groups = session_ids(raw.loc[rows.index], gap)
     del raw
     base = partitions(rows)
@@ -90,7 +109,10 @@ def run(archive, out, gap):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--gap-seconds", type=int, default=300)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gap-seconds", type=int, default=300)
+    mode.add_argument("--audit-only", action="store_true",
+                      help="Count session overlap at 60, 300 and 900 seconds without fitting")
     args = parser.parse_args()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    run(args.archive, Path("results") / "sessions" / stamp, args.gap_seconds)
+    run(args.archive, Path("results") / "sessions" / stamp, args.gap_seconds, args.audit_only)

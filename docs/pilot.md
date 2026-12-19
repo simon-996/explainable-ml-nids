@@ -45,3 +45,20 @@ python -m src.audit data/raw/cic2017/GeneratedLabelledFlows.zip RUN_DIR
 ```
 
 The audit checks the archive and membership hashes, row counts and within-label time order. It reports how many validation records have a Flow ID seen in training. Flow IDs can recur across sessions. Treat reuse as a reason to compare session-isolated partitions, not a measured leakage rate. The command prints aggregate counts only.
+
+## Session sensitivity
+
+Use the project interpreter from the README. The first command prints only counts. The second fits the same two estimators under each training condition. It writes two local membership files and comparison.json under results/sessions/ in a fresh UTC directory.
+
+```sh
+python -m src.compare_sessions data/raw/cic2017/GeneratedLabelledFlows.zip --audit-only
+python -m src.compare_sessions data/raw/cic2017/GeneratedLabelledFlows.zip --gap-seconds 300
+```
+
+The grouping key consists of protocol and the unordered pair of (address, port) endpoints. Within a key, a new group starts when the gap between consecutive start times exceeds the chosen interval. Equal gaps stay together, including chains of adjacent records. The grouping ignores labels. The default 300 seconds is exploratory. Coarse timestamps and repeated connections can produce long chains. This approximation does not reconstruct TCP sessions or measure inactivity since the last packet. The audit compares 60, 300 and 900 seconds without choosing a setting by detector performance.
+
+Keep the original chronological boundaries. For a group touching several partitions, retain only its rows in the latest partition (test before validation before train). Exclude earlier rows without moving them. All original test rows are preserved. No test predictions are made. Verify that no retained group spans two partitions. Exclusions can remove entire classes. Inspect counts before interpreting any score.
+
+Both fits use training-only medians and the same feature list, seed, threshold and estimator parameters as E1. The baseline full report uses the original validation rows for replication. Compare **baseline.common** and **isolated.common** on the identical retained validation rows. Do not compare the original full validation score directly to the filtered score. Report changes in training size and class balance as potential confounders.
+
+Each report includes confusion counts in TN, FP, FN, TP order at 0.5. Exploratory recall at false-positive rate caps of 1% and 2% uses the highest attainable recall under each cap, breaking ties in favor of the higher finite threshold. A null entry means that no finite candidate met the cap. Thresholds selected and evaluated on these validation cases are descriptive only.
