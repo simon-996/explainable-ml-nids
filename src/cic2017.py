@@ -22,10 +22,11 @@ def capture_time(raw, day):
     return times + pd.to_timedelta(np.where(hours <= 5, 12, 0), unit="h")
 
 
-def load_archive(path):
+def load_archive(path, extra_columns=()):
     with path.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != SHA256:
             raise ValueError("SHA-256 differs from the supported GeneratedLabelledFlows release")
+    selected = set(COLUMNS).union(extra_columns)
     frames, audit = [], []
     with ZipFile(path) as archive:
         for name in sorted(n for n in archive.namelist() if n.endswith(".csv")):
@@ -38,7 +39,7 @@ def load_archive(path):
                             if line.strip(b" ,\t\r\n") else None for line in data]
             data.seek(0)
             frame = pd.read_csv(data, encoding="cp1252", skip_blank_lines=False,
-                                usecols=lambda col: col.strip() in COLUMNS, low_memory=False)
+                                usecols=lambda col: col.strip() in selected, low_memory=False)
             frame.columns = frame.columns.str.strip()
             frame["_record"] = fingerprints
             blank = frame["_record"].isna()

@@ -36,6 +36,14 @@ def revision():
         return {"commit": None, "dirty": None}
 
 
+def detectors():
+    params = dict(n_estimators=100, random_state=17, n_jobs=1)
+    models = {"RandomForest": RandomForestClassifier(**params),
+              "LightGBM": LGBMClassifier(**params, verbosity=-1, deterministic=True,
+                                         force_col_wise=True)}
+    return params, models
+
+
 def run(paths, out, fmt=ISO):
     start = perf_counter()
     if out.exists():
@@ -59,10 +67,7 @@ def run(paths, out, fmt=ISO):
     out.mkdir(parents=True, exist_ok=False)
     split = out / "membership.csv"
     membership.to_csv(split, index=False, lineterminator="\n")
-    params = dict(n_estimators=100, random_state=17, n_jobs=1)
-    models = {"RandomForest": RandomForestClassifier(**params),
-              "LightGBM": LGBMClassifier(**params, verbosity=-1, deterministic=True,
-                                         force_col_wise=True)}
+    params, models = detectors()
     report = dict(source="CICIDS2017" if audit else ("local-csv" if paths else "synthetic"),
                   archive_members=audit, **revision(),
                   inputs=[dict(file=p.name, sha256=digest(p)) for p in paths],
