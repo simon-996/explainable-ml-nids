@@ -65,23 +65,39 @@ def explain(model, bg, cases, seed=SEED):
     if (list(model.classes_) != [0, 1] or list(bg) != FEATURES or list(cases) != FEATURES
             or not bg.index.intersection(cases.index).empty):
         raise ValueError("Expected disjoint background, ordered features and attack class 1")
-    start = perf_counter()
-    tree = shap.TreeExplainer(model, data=bg, feature_perturbation="interventional",
-                              model_output="probability")
-    init = {"tree_seconds": perf_counter() - start}
-    base = float(np.asarray(tree.expected_value).item())
-    if not np.isclose(base, model.predict_proba(bg)[:, 1].mean(), atol=TOL, rtol=0):
-        raise ValueError("SHAP reference differs from background mean")
-
     def predict(array):
         return model.predict_proba(pd.DataFrame(array, columns=FEATURES))
+
+    class StrictBackground(shap.maskers.Independent):
+        def invariants(self, x):
+            # Near-equal values can lie on opposite sides of a tree split.
+            return self.data == x
+
+    start = perf_counter()
+    exact = shap.ExactExplainer(lambda a: predict(a)[:, 1], StrictBackground(bg))
+    init = dict(method="ExactExplainer", coalitions=2**len(FEATURES),
+                exact_seconds=perf_counter() - start)
+    base = float(model.predict_proba(bg)[:, 1].mean())
+    start = perf_counter()
+    exact(cases.iloc[:1])
+    init["warmup_seconds"] = perf_counter() - start
+    # Diagnostic only. Never use these values for feature ranking.
+    tree = shap.TreeExplainer(model, data=bg, feature_perturbation="interventional",
+                              model_output="probability")
+    reconstructed = np.asarray(tree.shap_values(cases)).sum(axis=1) + tree.expected_value
+    residuals = np.abs(reconstructed - model.predict_proba(cases)[:, 1])
+    init["tree_diagnostic"] = dict(max_abs_error=float(residuals.max()),
+                                   failed=int((residuals > TOL).sum()))
 
     records = []
     for idx, score in zip(cases.index, model.predict_proba(cases)[:, 1]):
         row = cases.loc[[idx]]
         start = perf_counter()
-        values = np.asarray(tree.shap_values(row))
-        tree_ms = (perf_counter() - start) * 1000
+        attribution = exact(row)
+        values = attribution.values
+        exact_ms = (perf_counter() - start) * 1000
+        if not np.isclose(attribution.base_values.item(), base, atol=TOL, rtol=0):
+            raise ValueError("SHAP reference differs from background mean")
         if values.shape != (1, len(FEATURES)) or not np.isclose(
                 base + values.sum(), score, atol=TOL, rtol=0):
             raise ValueError(f"SHAP attack probability check failed for row {idx}")
@@ -104,7 +120,7 @@ def explain(model, bg, cases, seed=SEED):
                 or not np.isclose(local.predict_proba[1], score, atol=1e-8, rtol=0)):
             raise ValueError("LIME class or local reconstruction mismatch")
         records.append(dict(row=int(idx), score=float(score), shap_base=base,
-                            shap=values[0].tolist(), shap_ms=tree_ms, lime=w,
+                            shap=values[0].tolist(), shap_ms=exact_ms, lime=w,
                             lime_intercept=intercept, lime_prediction=pred, lime_r2=float(local.score),
                             lime_ms=lime_ms, lime_init_ms=init_ms,
                             lime_intervals=local.domain_mapper.discretized_feature_names))

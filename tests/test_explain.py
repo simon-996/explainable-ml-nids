@@ -43,7 +43,9 @@ class ExplanationTests(unittest.TestCase):
         model = detectors()[1]["LightGBM"]
         model.fit(self.data, self.y)
         bg, cases = self.data.iloc[:100], self.data.iloc[100:102]
-        first = explain(model, bg, cases)[0]
+        first, init = explain(model, bg, cases)
+        self.assertEqual(init["method"], "ExactExplainer")
+        self.assertEqual(init["coalitions"], 256)
         repeat = explain(model, bg, cases)[0]
         for a, b, prob in zip(first, repeat, model.predict_proba(cases)[:, 1]):
             self.assertAlmostEqual(a["score"], prob)
