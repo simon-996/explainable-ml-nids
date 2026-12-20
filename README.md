@@ -45,6 +45,8 @@ Expect three artificial labels, each with 70 training, 15 validation and 15 rese
 
 Read the [pilot contract](docs/pilot.md) before running on real flows. Follow [data handling](docs/data-handling.md). Keep raw traffic, individual records, models, manuscript drafts and university files outside Git. No data are distributed here.
 
+Compare completed validation runs across machines with the [aggregate replication check](docs/replication.md). Keep the reference and comparison receipts private.
+
 ## License
 
 [MIT](LICENSE) covers the repository code and documentation. Obtain datasets from their publishers under their own terms.
